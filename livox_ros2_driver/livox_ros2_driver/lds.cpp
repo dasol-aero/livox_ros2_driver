@@ -706,6 +706,10 @@ void Lds::StorageRawPacket(uint8_t handle, LivoxEthPacket* eth_packet) {
           GetEthPacketLen(eth_packet->data_type),
           packet_statistic->imu_timebase,
           GetPointsPerPacket(eth_packet->data_type));
+      /** Wake the poll thread for every IMU packet so IMU is published on arrival, not once per point cloud period */
+      if (semaphore_.GetCount() <= 0) {
+        semaphore_.Signal();
+      }
     }
   }
 }

@@ -42,13 +42,14 @@ namespace livox_ros {
 
 /** Lidar Data Distribute Control--------------------------------------------*/
 Lddc::Lddc(int format, int multi_topic, int data_src, int output_type,
-           double frq, std::string &frame_id)
+           double frq, std::string &lidar_frame_id, std::string &imu_frame_id)
     : transfer_format_(format),
       use_multi_topic_(multi_topic),
       data_src_(data_src),
       output_type_(output_type),
       publish_frq_(frq),
-      frame_id_(frame_id) {
+      lidar_frame_id_(lidar_frame_id),
+      imu_frame_id_(imu_frame_id) {
   publish_period_ns_ = kNsPerSecond / publish_frq_;
   lds_ = nullptr;
 #if 0
@@ -104,7 +105,7 @@ int32_t Lddc::GetPublishStartTime(LidarDevice *lidar, LidarDataQueue *queue,
 }
 
 void Lddc::InitPointcloud2MsgHeader(sensor_msgs::msg::PointCloud2& cloud) {
-  cloud.header.frame_id.assign(frame_id_);
+  cloud.header.frame_id.assign(lidar_frame_id_);
   cloud.height = 1;
   cloud.width = 0;
   cloud.fields.resize(6);
@@ -259,7 +260,7 @@ uint32_t Lddc::PublishPointcloudData(LidarDataQueue *queue, uint32_t packet_num,
   }
 
   PointCloud cloud;
-  cloud.header.frame_id.assign(frame_id_);
+  cloud.header.frame_id.assign(lidar_frame_id_);
   cloud.height = 1;
   cloud.width = 0;
 
@@ -373,7 +374,7 @@ uint32_t Lddc::PublishCustomPointcloud(LidarDataQueue *queue,
   }
 
   livox_ros_driver2::msg::CustomMsg livox_msg;
-  livox_msg.header.frame_id.assign(frame_id_);
+  livox_msg.header.frame_id.assign(lidar_frame_id_);
   // livox_msg.header.seq = msg_seq;
   // ++msg_seq;
   livox_msg.timebase = 0;
@@ -472,7 +473,7 @@ uint32_t Lddc::PublishImuData(LidarDataQueue *queue, uint32_t packet_num,
   uint32_t published_packet = 0;
 
   sensor_msgs::msg::Imu imu_data;
-  imu_data.header.frame_id = "livox_frame";
+  imu_data.header.frame_id = imu_frame_id_;
 
   uint8_t data_source = lds_->lidars_[handle].data_src;
   StoragePacket storage_packet;

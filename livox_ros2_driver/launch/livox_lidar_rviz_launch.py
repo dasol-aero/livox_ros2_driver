@@ -10,7 +10,8 @@ multi_topic   = 0    # 0-All LiDARs share the same topic, 1-One LiDAR one topic
 data_src      = 0    # 0-lidar,1-hub
 publish_freq  = 10.0 # freqency of publish,1.0,2.0,5.0,10.0,etc
 output_type   = 0
-frame_id      = 'livox_frame'
+lidar_frame_id = 'livox_lidar_frame'
+imu_frame_id   = 'livox_imu_frame'
 lvx_file_path = '/home/livox/livox_test.lvx'
 cmdline_bd_code = 'livox0000000001'
 
@@ -26,7 +27,8 @@ livox_ros2_params = [
     {"data_src": data_src},
     {"publish_freq": publish_freq},
     {"output_data_type": output_type},
-    {"frame_id": frame_id},
+    {"lidar_frame_id": lidar_frame_id},
+    {"imu_frame_id": imu_frame_id},
     {"lvx_file_path": lvx_file_path},
     {"user_config_path": user_config_path},
     {"cmdline_input_bd_code": cmdline_bd_code}
