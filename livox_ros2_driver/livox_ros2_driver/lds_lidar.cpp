@@ -533,6 +533,17 @@ void LdsLidar::SetRmcSyncTimeCb(livox_status status, uint8_t handle,
   if (handle >= kMaxLidarCount) {
     return;
   }
+  // Called for every GPRMC (once a second): print the first result, then only when it changes.
+  static bool printed[kMaxLidarCount] = {};
+  static livox_status last_status[kMaxLidarCount] = {};
+  static uint8_t last_response[kMaxLidarCount] = {};
+  if (printed[handle] && last_status[handle] == status &&
+      last_response[handle] == response) {
+    return;
+  }
+  printed[handle] = true;
+  last_status[handle] = status;
+  last_response[handle] = response;
   printf("Set lidar[%d] sync time status[%d] response[%d]\n", handle, status,
          response);
 }
