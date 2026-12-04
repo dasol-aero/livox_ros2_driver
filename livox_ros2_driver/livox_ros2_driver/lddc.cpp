@@ -40,6 +40,10 @@
 
 namespace livox_ros {
 
+// CustomMsg rsvd: [0] time type of the frame's packets, [1] code table of [0], [2] reserved (0)
+constexpr uint8_t kTimeTypeMixed = 0xFF;       // the packets' timestamp_type changed within the frame
+constexpr uint8_t kTimeTypeTableLivoxSdk = 1;  // Livox-SDK codes: 0 none, 1 PTP, 2 reserved, 3 PPS + GPS, 4 PPS only
+
 /** Lidar Data Distribute Control--------------------------------------------*/
 Lddc::Lddc(int format, int multi_topic, int data_src, int output_type,
            double frq, std::string &lidar_frame_id, std::string &imu_frame_id)
@@ -389,10 +393,17 @@ uint32_t Lddc::PublishCustomPointcloud(LidarDataQueue *queue,
   uint32_t published_packet = 0;
   uint32_t packet_offset_time = 0;  /** uint:ns */
   uint32_t is_zero_packet = 0;
+  uint8_t frame_time_type = 0;
   while (published_packet < packet_num) {
     QueuePrePop(queue, &storage_packet);
     LivoxEthPacket *raw_packet =
         reinterpret_cast<LivoxEthPacket *>(storage_packet.raw_data);
+    // Time type of this frame: set by its first packet, kTimeTypeMixed when a later packet differs
+    if (!published_packet) {
+      frame_time_type = raw_packet->timestamp_type;
+    } else if (frame_time_type != raw_packet->timestamp_type) {
+      frame_time_type = kTimeTypeMixed;
+    }
     timestamp = GetStoragePacketTimestamp(&storage_packet, data_source);
     int64_t packet_gap = timestamp - last_timestamp;
     if ((packet_gap > lidar->packet_interval_max) &&
@@ -446,6 +457,10 @@ uint32_t Lddc::PublishCustomPointcloud(LidarDataQueue *queue,
     last_timestamp = timestamp;
     ++published_packet;
   }
+
+  livox_msg.rsvd[0] = frame_time_type;
+  livox_msg.rsvd[1] = kTimeTypeTableLivoxSdk;
+  livox_msg.rsvd[2] = 0;
 
   rclcpp::Publisher<livox_ros_driver2::msg::CustomMsg>::SharedPtr publisher =
       std::dynamic_pointer_cast<rclcpp::Publisher
